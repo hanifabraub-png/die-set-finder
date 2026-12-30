@@ -1457,24 +1457,35 @@
             renderList();
             input.focus();
         }
-
+function normalizeSearch(str) {
+    return (str || '')
+        .toUpperCase()
+        .replace(/[×X]/g, 'X')
+        .replace(/(\d)\s*X\s*(\d)/g, '$1X$2')
+        .replace(/[^A-Z0-9.\-/]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
         function getFiltered() {
-            const qRaw = searchQuery.toUpperCase();
-            const qCompact = compactText(searchQuery);
+    const tokens = normalizeSearch(searchQuery).split(' ').filter(Boolean);
 
-            return dieSets.filter(d => {
-                if (rackFilter !== 'ALL' && d.rack !== rackFilter) return false;
-                if (!searchQuery) return true;
+    return dieSets.filter(d => {
+        if (rackFilter !== 'ALL' && d.rack !== rackFilter) return false;
+        if (!searchQuery) return true;
 
-                const codePad = getCode(d.rack, d.slot);
-                const codeShort = `${d.rack}-${d.slot}`;
-                const displaySpec = isEmptySpec(d.spec) ? 'EMPTY' : d.spec;
-                const haystack = `${displaySpec} RACK ${d.rack} SLOT ${d.slot} ${codePad} ${codeShort}`.toUpperCase();
-                const haystackCompact = compactText(haystack);
+        const codePad = getCode(d.rack, d.slot);
+        const codeShort = `${d.rack}-${d.slot}`;
+        const displaySpec = isEmptySpec(d.spec) ? 'EMPTY' : d.spec;
+        const haystack = `${displaySpec} RACK ${d.rack} SLOT ${d.slot} ${codePad} ${codeShort}`;
 
-                return haystack.includes(qRaw) || haystackCompact.includes(qCompact);
-            });
-        }
+        const normHaystack = normalizeSearch(haystack);
+        const compactHaystack = compactText(haystack);
+
+        return tokens.every(t =>
+            normHaystack.includes(t) || compactHaystack.includes(compactText(t))
+        );
+    });
+}
 
         function renderList() {
             const list = getFiltered();
